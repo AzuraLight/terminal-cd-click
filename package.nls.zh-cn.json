@@ -1,0 +1,6 @@
+{
+  "displayName": "终端 CD 点击",
+  "description": "在终端中点击目录名即可立即执行cd命令。",
+  "config.title": "终端 CD 点击",
+  "config.showNotification": "执行cd时显示通知。"
+}

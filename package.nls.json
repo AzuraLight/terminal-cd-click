@@ -1,0 +1,6 @@
+{
+  "displayName": "Terminal CD Click",
+  "description": "Click directory names in the terminal to cd into them instantly.",
+  "config.title": "Terminal CD Click",
+  "config.showNotification": "Show a notification when cd is executed."
+}

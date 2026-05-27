@@ -1,0 +1,6 @@
+{
+  "displayName": "ターミナル CD クリック",
+  "description": "ターミナルでディレクトリ名をクリックすると、すぐにcdを実行します。",
+  "config.title": "ターミナル CD クリック",
+  "config.showNotification": "cd実行時に通知を表示します。"
+}
