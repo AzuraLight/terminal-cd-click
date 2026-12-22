@@ -1,5 +1,6 @@
-export function isShellPromptLine(line: string): boolean {
-  return hasUserHostPrompt(line) || endsWithPromptSymbol(line);
+// endsWithName: 줄 끝이 실제 이름이면 C#의 #처럼 끝 기호도 이름의 일부다.
+export function isShellPromptLine(line: string, endsWithName = false): boolean {
+  return hasUserHostPrompt(line) || (!endsWithName && endsWithPromptSymbol(line));
 }
 
 function hasUserHostPrompt(line: string): boolean {

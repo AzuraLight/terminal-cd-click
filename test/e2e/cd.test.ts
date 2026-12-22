@@ -1,8 +1,9 @@
 import * as assert from 'assert';
+import * as fs from 'fs';
 import * as path from 'path';
 import * as vscode from 'vscode';
 import {
-  activateTerminal, clickDirectory, clickLink, linksOf, openTerminal, waitForCwd,
+  activateTerminal, clickDirectory, clickLink, linksOf, openTerminal, waitForCwd, waitUntil,
 } from '../helpers/terminal';
 import {createTree, removeTree} from '../helpers/tree';
 
@@ -77,6 +78,26 @@ describe('cd 실행', () => {
     afterEach(async () => {
       vscode.window.showInformationMessage = original;
       await setShowNotification(undefined);
+    });
+
+    it('명령이 실행 중이면 입력하지 않고 알리며, 끝나면 이동한다', async () => {
+      const captured = path.join(root, 'captured.txt');
+      const events: string[] = [];
+      const listeners = [
+        vscode.window.onDidStartTerminalShellExecution(() => events.push('start')),
+        vscode.window.onDidEndTerminalShellExecution(() => events.push('end')),
+      ];
+      terminal.sendText(`cat > ${captured}`);
+      await waitUntil(() => 'cat 시작', () => events.includes('start') && fs.existsSync(captured));
+      await clickDirectory(terminal, path.join(root, 'plain'));
+      terminal.sendText('typed');
+      terminal.sendText('\u0004', false);
+      await waitUntil(() => 'cat 종료', () => events.includes('end'));
+      listeners.forEach((listener) => listener.dispose());
+      assert.strictEqual(fs.readFileSync(captured, 'utf8'), 'typed\n');
+      assert.strictEqual(messages.length, 1);
+      await clickDirectory(terminal, path.join(root, 'plain'));
+      await waitForCwd(terminal, path.join(root, 'plain'));
     });
 
     it('기본값에서는 알림이 없다', async () => {

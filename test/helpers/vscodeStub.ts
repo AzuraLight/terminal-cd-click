@@ -5,12 +5,32 @@ export const vscodeStub = {
   workspaceFolder: undefined as string | undefined,
   showNotification: false,
   messages: [] as string[],
+  executionStarted: createEvent(),
+  executionEnded: createEvent(),
+  supportsExecutionEvents: true,
   reset(): void {
     this.workspaceFolder = undefined;
     this.showNotification = false;
     this.messages = [];
+    this.supportsExecutionEvents = true;
   },
 };
+
+interface ExecutionEvent {
+  terminal: unknown;
+  execution: unknown;
+}
+
+function createEvent() {
+  const listeners = new Set<(event: ExecutionEvent) => void>();
+  return {
+    subscribe: (listener: (event: ExecutionEvent) => void) => {
+      listeners.add(listener);
+      return {dispose: () => listeners.delete(listener)};
+    },
+    fire: (event: ExecutionEvent) => listeners.forEach((listener) => listener(event)),
+  };
+}
 
 const api = {
   workspace: {
@@ -25,17 +45,27 @@ const api = {
     }),
   },
   window: {
+    registerTerminalLinkProvider: () => ({dispose: () => undefined}),
     // 활성 터미널을 쓰면 안 되므로, 쓰는 순간 실패하게 한다.
     get activeTerminal() {
       throw new Error('activeTerminal을 사용함');
+    },
+    get onDidStartTerminalShellExecution() {
+      return vscodeStub.supportsExecutionEvents ?
+        vscodeStub.executionStarted.subscribe : undefined;
+    },
+    get onDidEndTerminalShellExecution() {
+      return vscodeStub.supportsExecutionEvents ?
+        vscodeStub.executionEnded.subscribe : undefined;
     },
     showInformationMessage: (message: string) => {
       vscodeStub.messages.push(message);
     },
   },
   l10n: {
-    t: ({message, args}: {message: string; args: string[]}) =>
-      message.replace(/\{(\d+)\}/g, (_, index) => args[Number(index)]),
+    t: (options: string | {message: string; args: string[]}) =>
+      typeof options === 'string' ? options :
+        options.message.replace(/\{(\d+)\}/g, (_, index) => options.args[Number(index)]),
   },
 };
 

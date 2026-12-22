@@ -1,4 +1,5 @@
 {
   "cd.executed": "cd → {0}",
-  "tooltip.cd": "cd {0}"
+  "tooltip.cd": "cd {0}",
+  "A command is running in this terminal, so cd was not sent.": "A command is running in this terminal, so cd was not sent."
 }

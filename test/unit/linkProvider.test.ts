@@ -36,7 +36,8 @@ describe('linkProvider', () => {
       'conf.d', 'my.app', 'next.js', '.git', 'first/only-first', 'second', 'a*b',
       'My Folder/src', 'My Folder/Sub Folder/deep', 'app/[id]/page', 'app/[id]/[slug]',
       'app/my', 'app/my notes', 'app/my notes old', '*', `it's`, 'a$b', '(group)', '한글 폴더/하위 폴더',
-    ], ['app/my notes.txt', 'Makefile', 'README.md', 'My Folder 2.txt', 'src notes.txt']);
+      'C#', 'cash$', 'a>', 'langs/C#', '50 %',
+    ], ['F#', 'app/my notes.txt', 'Makefile', 'README.md', 'My Folder 2.txt', 'src notes.txt']);
     workspace = createTree(['workspace-only', 'Work Space', 'src']);
   });
 
@@ -80,6 +81,11 @@ describe('linkProvider', () => {
     [`it's`, `it's`],
     ['a$b', 'a$b'],
     ['(group)', '(group)'],
+    ['C#', 'C#'],
+    ['cash$', 'cash$'],
+    ['a>', 'a>'],
+    ['50 %', '50 %'],
+    ['langs/C#', 'langs/C#'],
     ['app/[id]', 'app/[id]'],
     ['app/[id]/page', 'app/[id]/page'],
     ['app/[id]/[slug]', 'app/[id]/[slug]'],
@@ -198,6 +204,20 @@ describe('linkProvider', () => {
     assertLinks('src 100%', [['src', path.join(root, 'src')]]);
     assertLinks('src %', []);
     assertLinks('user@host src % ls src', []);
+  });
+
+  it('기호로 끝나는 실제 이름이 줄 끝에 있으면 프롬프트로 보지 않는다', () => {
+    const src: [string, string] = ['src', path.join(root, 'src')];
+    assertLinks('src  C#', [src, ['C#', path.join(root, 'C#')]]);
+    assertLinks('src  C#  ', [src, ['C#', path.join(root, 'C#')]]);
+    assertLinks('src  F#', [src]);
+  });
+
+  it('기호가 이름에 붙지 않았거나 없는 이름이면 프롬프트로 본다', () => {
+    for (const line of ['src #', 'src $', 'src >', 'C# #', 'C# src $', 'src missing#']) {
+      assertLinks(line, []);
+    }
+    assertLinks('user@host $ ls C#', []);
   });
 
   it('cwd에 없으면 워크스페이스에서 찾고, 둘 다 있으면 cwd가 먼저다', () => {

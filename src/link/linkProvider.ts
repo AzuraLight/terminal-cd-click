@@ -17,9 +17,6 @@ implements vscode.TerminalLinkProvider<DirectoryLink> {
   provideTerminalLinks(
     context: vscode.TerminalLinkContext,
   ): DirectoryLink[] {
-    if (isShellPromptLine(context.line)) {
-      return [];
-    }
     return buildDirectoryLinks(context.line, context.terminal);
   }
 
@@ -38,9 +35,15 @@ function buildDirectoryLinks(line: string, terminal: vscode.Terminal): Directory
       .flatMap((found) => found === null ? [] : listNames(found))
       .filter(isSpecialName);
   };
-  const links: DirectoryLink[] = [];
+  const candidates = findDirectoryCandidatesFromLine(line, listSpecialNames);
+  const lineEnd = line.trimEnd().length;
+  const endsWithName = candidates.some((c) => c.startIndex + c.length === lineEnd);
+  if (isShellPromptLine(line, endsWithName)) {
+    return [];
+  }
 
-  for (const candidate of findDirectoryCandidatesFromLine(line, listSpecialNames)) {
+  const links: DirectoryLink[] = [];
+  for (const candidate of candidates) {
     const dirPath = resolveToDirectoryPath(candidate.text, baseDirectories);
     if (dirPath) {
       links.push({

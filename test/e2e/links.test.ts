@@ -13,7 +13,7 @@ describe('링크 감지', () => {
   before(async () => {
     root = createTree([
       'src/lib', 'node_modules/@types', 'My Folder', '한글폴더', 'conf.d', 'my.app', 'next.js',
-      'My Folder/src', 'app/[id]/page', 'a*b',
+      'My Folder/src', 'app/[id]/page', 'a*b', 'C#',
     ]);
     fs.writeFileSync(path.join(root, 'Makefile'), '');
     terminal = await openTerminal(root);
@@ -82,6 +82,10 @@ describe('링크 감지', () => {
       await assertLinks(path.join(root, name), [[path.join(root, name), path.join(root, name)]]);
     });
   }
+
+  it('기호로 끝나는 폴더 C#', () => assertLinks('src  C#', [
+    ['src', path.join(root, 'src')], ['C#', path.join(root, 'C#')],
+  ]));
 
   it('%로 끝나는 출력 줄', () => assertLinks('src 100%', [['src', path.join(root, 'src')]]));
 

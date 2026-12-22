@@ -1,10 +1,12 @@
 import * as assert from 'assert';
 import * as vscode from 'vscode';
+import {trackRunningCommands} from '../../src/cd/runningCommands';
 import {createDirectoryLinkProvider, DirectoryLink} from '../../src/link/linkProvider';
 
 const provider = createDirectoryLinkProvider();
+trackRunningCommands();
 
-async function waitUntil(what: () => string, done: () => boolean): Promise<void> {
+export async function waitUntil(what: () => string, done: () => boolean): Promise<void> {
   const deadline = Date.now() + 10000;
   while (!done()) {
     assert.ok(Date.now() < deadline, `시간 초과: ${what()}`);
