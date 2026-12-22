@@ -84,6 +84,10 @@ describe('명령 실행 중의 cd', () => {
 
 function fakeTerminal(): {terminal: vscode.Terminal; sent: string[]} {
   const sent: string[] = [];
-  const terminal = {sendText: (text: string) => sent.push(text)} as unknown as vscode.Terminal;
+  const terminal = {
+    state: {},
+    creationOptions: {},
+    sendText: (text: string) => sent.push(text),
+  } as unknown as vscode.Terminal;
   return {terminal, sent};
 }

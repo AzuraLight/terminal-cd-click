@@ -2,9 +2,15 @@ import * as assert from 'assert';
 import * as vscode from 'vscode';
 import {trackRunningCommands} from '../../src/cd/runningCommands';
 import {createDirectoryLinkProvider, DirectoryLink} from '../../src/link/linkProvider';
+import {createTree} from './tree';
 
 const provider = createDirectoryLinkProvider();
 trackRunningCommands();
+
+// VS Code의 Uri는 Windows 드라이브 문자를 소문자로 바꾸므로 기대값도 같은 방식으로 맞춘다.
+export function createWorkspaceTree(directories: string[]): string {
+  return vscode.Uri.file(createTree(directories)).fsPath;
+}
 
 export async function waitUntil(what: () => string, done: () => boolean): Promise<void> {
   const deadline = Date.now() + 10000;
@@ -19,11 +25,9 @@ export function currentCwd(terminal: vscode.Terminal): string | undefined {
 }
 
 export async function waitForCwd(terminal: vscode.Terminal, expected: string): Promise<void> {
-  // VS Code의 Uri는 Windows 드라이브 문자를 소문자로 바꾸므로 같은 방식으로 맞춘다.
-  const expectedPath = vscode.Uri.file(expected).fsPath;
   await waitUntil(
-    () => `cwd가 ${expectedPath}여야 하는데 ${currentCwd(terminal)} (셸 ${terminal.state.shell})`,
-    () => currentCwd(terminal) === expectedPath,
+    () => `cwd가 ${expected}여야 하는데 ${currentCwd(terminal)} (셸 ${terminal.state.shell})`,
+    () => currentCwd(terminal) === expected,
   );
 }
 

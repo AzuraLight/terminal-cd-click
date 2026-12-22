@@ -3,15 +3,15 @@ import * as fs from 'fs';
 import * as os from 'os';
 import * as path from 'path';
 import * as vscode from 'vscode';
-import {linksOf, openTerminal} from '../helpers/terminal';
-import {canCreate, createTree, removeTree} from '../helpers/tree';
+import {linksOf, createWorkspaceTree, openTerminal} from '../helpers/terminal';
+import {canCreate, removeTree} from '../helpers/tree';
 
 describe('링크 감지', () => {
   let root: string;
   let terminal: vscode.Terminal;
 
   before(async () => {
-    root = createTree([
+    root = createWorkspaceTree([
       'src/lib', 'node_modules/@types', 'My Folder', '한글폴더', 'conf.d', 'my.app', 'next.js',
       'My Folder/src', 'app/[id]/page', 'a*b', 'C#',
     ]);

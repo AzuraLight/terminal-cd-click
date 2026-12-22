@@ -3,9 +3,10 @@ import * as fs from 'fs';
 import * as path from 'path';
 import * as vscode from 'vscode';
 import {
-  activateTerminal, clickDirectory, clickLink, linksOf, openTerminal, waitForCwd, waitUntil,
+  activateTerminal, clickDirectory, clickLink, createWorkspaceTree, linksOf, openTerminal,
+  waitForCwd, waitUntil,
 } from '../helpers/terminal';
-import {canCreate, createTree, removeTree} from '../helpers/tree';
+import {canCreate, removeTree} from '../helpers/tree';
 
 const NAMES = ['plain', 'My Folder', '한글폴더', `it's`, 'a$b', 'a;b', '[id]', 'a*b'].filter(canCreate);
 
@@ -14,7 +15,7 @@ describe('cd 실행', () => {
   let terminal: vscode.Terminal;
 
   before(() => {
-    root = createTree([...NAMES, 'src/lib', 'My Folder/[id]', 'first/only-first', 'second']);
+    root = createWorkspaceTree([...NAMES, 'src/lib', 'My Folder/[id]', 'first/only-first', 'second']);
   });
 
   beforeEach(async () => {

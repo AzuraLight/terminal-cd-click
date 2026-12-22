@@ -15,6 +15,8 @@ function fakeTerminal(cwd?: string): FakeTerminal {
   const sent: string[] = [];
   const terminal = {
     shellIntegration: cwd === undefined ? undefined : {cwd: {fsPath: cwd}},
+    state: {},
+    creationOptions: {},
     sendText: (text: string) => sent.push(text),
   } as unknown as vscode.Terminal;
   return {terminal, sent};

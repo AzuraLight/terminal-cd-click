@@ -4,6 +4,7 @@ import Module = require('module');
 export const vscodeStub = {
   workspaceFolder: undefined as string | undefined,
   showNotification: false,
+  defaultShell: '',
   messages: [] as string[],
   executionStarted: createEvent(),
   executionEnded: createEvent(),
@@ -11,6 +12,7 @@ export const vscodeStub = {
   reset(): void {
     this.workspaceFolder = undefined;
     this.showNotification = false;
+    this.defaultShell = '';
     this.messages = [];
     this.supportsExecutionEvents = true;
   },
@@ -60,6 +62,11 @@ const api = {
     },
     showInformationMessage: (message: string) => {
       vscodeStub.messages.push(message);
+    },
+  },
+  env: {
+    get shell() {
+      return vscodeStub.defaultShell;
     },
   },
   l10n: {

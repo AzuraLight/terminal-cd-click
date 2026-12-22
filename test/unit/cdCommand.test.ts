@@ -44,7 +44,8 @@ function posixShell(file: string, shell: string): RealShell {
 function powerShell(file: string): RealShell {
   const run = (command: string) => execFileSync(file, [
     '-NoProfile', '-NonInteractive', '-Command',
-    `$ErrorActionPreference = 'Stop'; ${command}; Set-Content -Path marker -Value ok`,
+    `$ErrorActionPreference = 'Stop'; ${command}; ` +
+    `[IO.File]::WriteAllText((Join-Path $PWD.ProviderPath 'marker'), 'ok')`,
   ]);
   return {file, shell: 'pwsh', run};
 }
