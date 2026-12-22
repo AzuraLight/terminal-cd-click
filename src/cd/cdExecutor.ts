@@ -1,7 +1,7 @@
 import * as vscode from 'vscode';
 import {localizedCommandRunning, localizedNotification} from '../i18n';
+import {buildCdCommand} from './cdCommand';
 import {isCommandRunning} from './runningCommands';
-import {escapePathForShell} from './shellQuote';
 
 export function sendCdCommandToTerminal(terminal: vscode.Terminal, dirPath: string): void {
   if (isCommandRunning(terminal)) {
@@ -9,8 +9,7 @@ export function sendCdCommandToTerminal(terminal: vscode.Terminal, dirPath: stri
     return;
   }
 
-  const escaped = escapePathForShell(dirPath);
-  terminal.sendText(`cd ${escaped}`);
+  terminal.sendText(buildCdCommand(dirPath, terminal.state?.shell));
   showNotificationIfEnabled(dirPath);
 }
 

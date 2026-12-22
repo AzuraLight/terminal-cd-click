@@ -28,7 +28,9 @@ export async function waitForCwd(terminal: vscode.Terminal, expected: string): P
 }
 
 export async function openTerminal(cwd: string): Promise<vscode.Terminal> {
-  const terminal = vscode.window.createTerminal({cwd});
+  // macOS의 bash 3.2에서는 VS Code가 한글 cwd를 깨진 글자로 받으므로 기본 셸인 zsh로 고정한다.
+  const shellPath = process.platform === 'darwin' ? '/bin/zsh' : undefined;
+  const terminal = vscode.window.createTerminal({cwd, shellPath});
   await activateTerminal(terminal);
   await waitForCwd(terminal, cwd);
   return terminal;

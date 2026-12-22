@@ -6,7 +6,7 @@ export function resolveToDirectoryPath(
   candidate: string,
   baseDirectories: readonly string[],
 ): string | null {
-  if (candidate.startsWith('~/')) {
+  if (candidate.startsWith('~/') || candidate.startsWith('~\\')) {
     return directoryOrNull(path.join(os.homedir(), candidate.slice(2)));
   }
   if (path.isAbsolute(candidate)) {

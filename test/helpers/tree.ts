@@ -8,12 +8,15 @@ export function canCreate(name: string): boolean {
 }
 
 export function createTree(directories: string[], files: string[] = []): string {
-  const root = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'terminal-cd-click-')));
+  // native는 Windows의 짧은 이름(RUNNER~1)도 실제 이름으로 바꾼다.
+  const root = fs.realpathSync.native(
+    fs.mkdtempSync(path.join(os.tmpdir(), 'terminal-cd-click-')),
+  );
   directories.filter(canCreate).forEach((name) => fs.mkdirSync(path.join(root, name), {recursive: true}));
   files.filter(canCreate).forEach((name) => fs.writeFileSync(path.join(root, name), ''));
   return root;
 }
 
 export function removeTree(root: string): void {
-  fs.rmSync(root, {recursive: true, force: true});
+  fs.rmSync(root, {recursive: true, force: true, maxRetries: 10});
 }

@@ -9,7 +9,33 @@ export type ListSpecialNames = (directory: string) => readonly string[];
 
 const PLAIN = '\\p{L}\\p{M}\\p{N}_.\\-~@';
 const PLAIN_NAME = new RegExp(`^[${PLAIN}]+$`, 'u');
-const PLAIN_LINE = new RegExp(`^[${PLAIN}/]*$`, 'u');
+
+interface PathSyntax {
+  readonly isSeparator: (char: string | undefined) => boolean;
+  readonly plainLine: RegExp;
+  readonly plainPath: RegExp;
+  readonly plainRest: RegExp;
+  readonly isExcluded: (line: string, start: number, text: string) => boolean;
+}
+
+const POSIX: PathSyntax = {
+  isSeparator: (char) => char === '/',
+  plainLine: new RegExp(`^[${PLAIN}/]*$`, 'u'),
+  plainPath: new RegExp(`[${PLAIN}/]+`, 'gu'),
+  plainRest: new RegExp(`[${PLAIN}/]*`, 'uy'),
+  isExcluded: () => false,
+};
+
+const WINDOWS: PathSyntax = {
+  isSeparator: (char) => char === '/' || char === '\\',
+  plainLine: new RegExp(`^[${PLAIN}/\\\\]*$`, 'u'),
+  plainPath: new RegExp(`(?<![${PLAIN}])[A-Za-z]:[\\\\/][${PLAIN}/\\\\]*|[${PLAIN}/\\\\]+`, 'gu'),
+  plainRest: new RegExp(`[${PLAIN}/\\\\]*`, 'uy'),
+  // \\server와 URL의 //host는 확인하는 것만으로 네트워크에 접속하므로 읽지 않는다.
+  // 드라이브 문자에서 끊긴 뒷부분(:\Users)은 현재 드라이브의 경로로 잘못 읽힌다.
+  isExcluded: (line, start, text) =>
+    /^[\\/]{2}/.test(text) || (/^[\\/]/.test(text) && line[start - 1] === ':'),
+};
 
 // 공백이나 [ ] * 같은 글자가 든 이름은 어디서 끝나는지 글자만으로 알 수 없다.
 export function isSpecialName(name: string): boolean {
@@ -19,27 +45,42 @@ export function isSpecialName(name: string): boolean {
 export function findDirectoryCandidatesFromLine(
   line: string,
   listSpecialNames: ListSpecialNames = () => [],
+  onWindows = process.platform === 'win32',
 ): PathCandidate[] {
-  const list = PLAIN_LINE.test(line) ? () => [] : listSpecialNames;
-  const ranges = [...matchSpecialNames(line, list), ...matchPlainPaths(line, list)];
+  const syntax = onWindows ? WINDOWS : POSIX;
+  const list = syntax.plainLine.test(line) ? () => [] : listSpecialNames;
+  const ranges = [
+    ...matchSpecialNames(line, list, syntax),
+    ...matchPlainPaths(line, list, syntax),
+  ];
   return keepLeftmostLongest(ranges).map(([start, end]) => ({
-    text: line.slice(start, end).replace(/(?<=.)\/$/, ''),
+    text: dropTrailingSeparator(line.slice(start, end), syntax),
     startIndex: start,
     length: end - start,
   }));
 }
 
+// C:\에서 \를 떼면 드라이브 루트가 아니라 그 드라이브의 현재 폴더가 된다.
+function dropTrailingSeparator(text: string, {isSeparator}: PathSyntax): string {
+  const last = text.length - 1;
+  const canDrop = last > 0 && isSeparator(text[last]) && text[last - 1] !== ':';
+  return canDrop ? text.slice(0, -1) : text;
+}
+
 type Range = readonly [start: number, end: number];
 
-function matchSpecialNames(line: string, list: ListSpecialNames): Range[] {
+function matchSpecialNames(
+  line: string, list: ListSpecialNames, syntax: PathSyntax,
+): Range[] {
   const ranges: Range[] = [];
   for (const name of list('')) {
     if (name.length <= 1) continue;
     let start = line.indexOf(name);
     while (start !== -1) {
       const end = start + name.length;
-      if (isWordStart(line, start) && isNameEnd(line, end)) {
-        ranges.push([start, extendPath(line, start, skipPlainPath(line, end), list)]);
+      if (isWordStart(line, start) && isNameEnd(line, end, syntax)) {
+        const plainEnd = skipPlainPath(line, end, syntax);
+        ranges.push([start, extendPath(line, start, plainEnd, list, syntax)]);
       }
       start = line.indexOf(name, start + 1);
     }
@@ -47,49 +88,55 @@ function matchSpecialNames(line: string, list: ListSpecialNames): Range[] {
   return ranges;
 }
 
-function matchPlainPaths(line: string, list: ListSpecialNames): Range[] {
-  const pattern = new RegExp(`[A-Z]:\\\\[${PLAIN}\\\\]+|[${PLAIN}/]+`, 'gu');
+function matchPlainPaths(
+  line: string, list: ListSpecialNames, syntax: PathSyntax,
+): Range[] {
   const ranges: Range[] = [];
-  for (const match of line.matchAll(pattern)) {
+  for (const match of line.matchAll(syntax.plainPath)) {
     const start = match.index as number;
+    if (syntax.isExcluded(line, start, match[0])) continue;
     const plainEnd = start + match[0].length;
-    const end = extendPath(line, start, plainEnd, list);
-    if (end > plainEnd || isPlainPath(line, start, plainEnd)) {
+    const end = extendPath(line, start, plainEnd, list, syntax);
+    if (end > plainEnd || isPlainPath(line, start, plainEnd, syntax)) {
       ranges.push([start, end]);
     }
   }
   return ranges;
 }
 
-function isPlainPath(line: string, start: number, end: number): boolean {
+function isPlainPath(line: string, start: number, end: number, syntax: PathSyntax): boolean {
   const text = line.slice(start, end);
-  if (/^\/+$/.test(text)) return false;
-  if (/[\\/]./.test(text) || /^\.\.?\/$/.test(text)) return true;
-  const name = text.replace(/\/$/, '');
+  const chars = [...text];
+  if (chars.every(syntax.isSeparator)) return false;
+  if (chars.slice(0, -1).some(syntax.isSeparator)) return true;
+  const name = dropTrailingSeparator(text, syntax);
+  if (name !== text && /^\.\.?$/.test(name)) return true;
   return name.length > 1 && !/^\d+$/.test(name) &&
     isWordStart(line, start) && isWordEnd(line, end);
 }
 
-// 마지막 / 뒤가 그 폴더에 실제로 있는 특수한 이름이면 그 이름의 끝까지 경로를 늘린다.
-function extendPath(line: string, start: number, end: number, list: ListSpecialNames): number {
+// 마지막 구분자 뒤가 그 폴더에 실제로 있는 특수한 이름이면 그 이름의 끝까지 경로를 늘린다.
+function extendPath(
+  line: string, start: number, end: number, list: ListSpecialNames, syntax: PathSyntax,
+): number {
   while (end < line.length) {
-    const nameStart = line.lastIndexOf('/', end - 1) + 1;
-    if (nameStart <= start) break;
+    let nameStart = end;
+    while (nameStart > start && !syntax.isSeparator(line[nameStart - 1])) nameStart--;
+    if (nameStart === start) break;
     const nameEnds = list(line.slice(start, nameStart))
       .filter((name) => line.startsWith(name, nameStart))
       .map((name) => nameStart + name.length)
-      .filter((nameEnd) => nameEnd > end && isNameEnd(line, nameEnd));
+      .filter((nameEnd) => nameEnd > end && isNameEnd(line, nameEnd, syntax));
     if (nameEnds.length === 0) break;
-    end = skipPlainPath(line, Math.max(...nameEnds));
+    end = skipPlainPath(line, Math.max(...nameEnds), syntax);
   }
   return end;
 }
 
-function skipPlainPath(line: string, nameEnd: number): number {
-  if (line[nameEnd] !== '/') return nameEnd;
-  const rest = new RegExp(`[${PLAIN}/]*`, 'uy');
-  rest.lastIndex = nameEnd;
-  return nameEnd + (rest.exec(line)?.[0].length ?? 0);
+function skipPlainPath(line: string, nameEnd: number, syntax: PathSyntax): number {
+  if (!syntax.isSeparator(line[nameEnd])) return nameEnd;
+  syntax.plainRest.lastIndex = nameEnd;
+  return nameEnd + (syntax.plainRest.exec(line)?.[0].length ?? 0);
 }
 
 function keepLeftmostLongest(ranges: readonly Range[]): Range[] {
@@ -113,6 +160,6 @@ function isWordEnd(line: string, index: number): boolean {
   return index === line.length || /\s/.test(line[index]);
 }
 
-function isNameEnd(line: string, index: number): boolean {
-  return line[index] === '/' || isWordEnd(line, index);
+function isNameEnd(line: string, index: number, {isSeparator}: PathSyntax): boolean {
+  return isSeparator(line[index]) || isWordEnd(line, index);
 }

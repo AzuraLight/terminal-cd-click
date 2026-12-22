@@ -100,7 +100,8 @@ describe('linkProvider', () => {
       ['한글 폴더\\하위 폴더', '한글 폴더\\하위 폴더'],
     );
   }
-  for (const [text, directory] of inRoot.filter(([, name]) => canCreate(name.replace(/\\/g, '/')))) {
+  const creatable = inRoot.filter(([, name]) => canCreate(name.replace(/\\/g, '/')));
+  for (const [text, directory] of creatable) {
     it(`링크 하나로 잡는다: ${text}`, () => {
       assertLinks(text, [[text, path.join(root, directory)]]);
     });

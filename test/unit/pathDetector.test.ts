@@ -42,3 +42,51 @@ describe('pathDetector', () => {
     assert.deepStrictEqual(detect('.git'), [['.git', 0, 4]]);
   });
 });
+
+describe('pathDetector Windows', () => {
+  const names: Record<string, string[]> = {
+    '': ['My Folder', '[id]'],
+    'C:\\': ['My Folder'],
+    'C:\\My Folder\\': ['[id]'],
+    'src\\': ['[id]'],
+  };
+
+  function detectOnWindows(line: string): string[] {
+    return findDirectoryCandidatesFromLine(line, (directory) => names[directory] ?? [], true)
+      .map((c) => c.text);
+  }
+
+  const cases: Array<[string, string[]]> = [
+    ['src\\lib', ['src\\lib']],
+    ['src/lib', ['src/lib']],
+    ['.\\src\\lib\\', ['.\\src\\lib']],
+    ['..\\up', ['..\\up']],
+    ['.\\', ['.']],
+    ['~\\src', ['~\\src']],
+    ['C:\\src\\lib', ['C:\\src\\lib']],
+    ['c:/src/lib', ['c:/src/lib']],
+    ['C:\\', ['C:\\']],
+    ['C:\\My Folder', ['C:\\My Folder']],
+    ['C:\\My Folder\\src', ['C:\\My Folder\\src']],
+    ['C:\\My Folder\\[id]', ['C:\\My Folder\\[id]']],
+    ['My Folder\\src', ['My Folder\\src']],
+    ['src\\[id]\\page', ['src\\[id]\\page']],
+    ['    Directory: C:\\src', ['C:\\src']],
+  ];
+  for (const [line, expected] of cases) {
+    it(`찾는다: ${line}`, () => {
+      assert.deepStrictEqual(detectOnWindows(line).filter((t) => t !== 'Directory:'), expected);
+    });
+  }
+
+  for (const line of ['\\\\server\\share', 'https://example.com/src', 'fooC:\\Users']) {
+    it(`네트워크 경로나 잘린 경로를 후보로 내지 않는다: ${line}`, () => {
+      assert.deepStrictEqual(detectOnWindows(line), []);
+    });
+  }
+
+  it('macOS와 Linux에서는 \\를 구분자로 보지 않는다', () => {
+    const found = findDirectoryCandidatesFromLine('src\\lib', () => [], false);
+    assert.deepStrictEqual(found, []);
+  });
+});
