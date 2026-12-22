@@ -1,0 +1,93 @@
+import * as assert from 'assert';
+import * as path from 'path';
+import * as vscode from 'vscode';
+import {
+  activateTerminal, clickDirectory, clickLink, linksOf, openTerminal, waitForCwd,
+} from '../helpers/terminal';
+import {createTree, removeTree} from '../helpers/tree';
+
+const NAMES = ['plain', 'My Folder', '한글폴더', `it's`, 'a$b', 'a;b', '[id]', 'a*b'];
+
+describe('cd 실행', () => {
+  let root: string;
+  let terminal: vscode.Terminal;
+
+  before(() => {
+    root = createTree([...NAMES, 'src/lib', 'first/only-first', 'second']);
+  });
+
+  beforeEach(async () => {
+    terminal = await openTerminal(root);
+  });
+
+  afterEach(() => {
+    vscode.window.terminals.forEach((t) => t.dispose());
+  });
+
+  after(() => {
+    removeTree(root);
+  });
+
+  it('링크를 누르면 이동하고, 다음 링크는 옮긴 위치에서 찾는다', async () => {
+    await clickLink(terminal, 'src', 'src');
+    await waitForCwd(terminal, path.join(root, 'src'));
+    await clickLink(terminal, 'lib', 'lib');
+    await waitForCwd(terminal, path.join(root, 'src/lib'));
+  });
+
+  for (const name of NAMES) {
+    it(`폴더로 이동한다: ${name}`, async () => {
+      await clickDirectory(terminal, path.join(root, name));
+      await waitForCwd(terminal, path.join(root, name));
+    });
+  }
+
+  it('활성 터미널이 아니라 링크가 속한 터미널의 cwd로 찾는다', async () => {
+    const first = await openTerminal(path.join(root, 'first'));
+    await openTerminal(path.join(root, 'second'));
+    assert.deepStrictEqual(await linksOf(first, 'only-first'), [
+      {text: 'only-first', dirPath: path.join(root, 'first/only-first')},
+    ]);
+  });
+
+  it('활성 터미널이 아니라 링크가 속한 터미널에서 cd한다', async () => {
+    const second = await openTerminal(path.join(root, 'second'));
+    await activateTerminal(terminal);
+    const target = path.join(root, 'src');
+    await clickLink(second, target, target);
+    await waitForCwd(second, target);
+  });
+
+  describe('알림 설정', () => {
+    const original = vscode.window.showInformationMessage;
+    let messages: string[];
+
+    beforeEach(() => {
+      messages = [];
+      vscode.window.showInformationMessage = (async (message: string) => {
+        messages.push(message);
+      }) as typeof original;
+    });
+
+    afterEach(async () => {
+      vscode.window.showInformationMessage = original;
+      await setShowNotification(undefined);
+    });
+
+    it('기본값에서는 알림이 없다', async () => {
+      await clickDirectory(terminal, path.join(root, 'plain'));
+      assert.deepStrictEqual(messages, []);
+    });
+
+    it('켜면 이동한 경로를 알린다', async () => {
+      await setShowNotification(true);
+      await clickDirectory(terminal, path.join(root, 'plain'));
+      assert.deepStrictEqual(messages, [`cd → ${path.join(root, 'plain')}`]);
+    });
+  });
+});
+
+async function setShowNotification(value: boolean | undefined): Promise<void> {
+  await vscode.workspace.getConfiguration('terminalCdClick')
+    .update('showNotification', value, vscode.ConfigurationTarget.Global);
+}

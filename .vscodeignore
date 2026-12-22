@@ -9,3 +9,8 @@ tsconfig.json
 media/icon.svg
 package-lock.json
 *.vsix
+test/**
+out-test/**
+.vscode-test/**
+.vscode-test.mjs
+tsconfig.test.json

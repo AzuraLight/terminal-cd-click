@@ -7,3 +7,11 @@ export function checkIsDirectory(targetPath: string): boolean {
     return false;
   }
 }
+
+export function listNamesWithSpaces(directory: string): string[] {
+  try {
+    return fs.readdirSync(directory).filter((name) => name.includes(' '));
+  } catch {
+    return [];
+  }
+}
