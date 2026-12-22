@@ -13,7 +13,7 @@ describe('cd 실행', () => {
   let terminal: vscode.Terminal;
 
   before(() => {
-    root = createTree([...NAMES, 'src/lib', 'first/only-first', 'second']);
+    root = createTree([...NAMES, 'src/lib', 'My Folder/[id]', 'first/only-first', 'second']);
   });
 
   beforeEach(async () => {
@@ -33,6 +33,11 @@ describe('cd 실행', () => {
     await waitForCwd(terminal, path.join(root, 'src'));
     await clickLink(terminal, 'lib', 'lib');
     await waitForCwd(terminal, path.join(root, 'src/lib'));
+  });
+
+  it('공백과 특수 문자가 든 경로 링크를 누르면 이동한다', async () => {
+    await clickLink(terminal, 'My Folder/[id]', 'My Folder/[id]');
+    await waitForCwd(terminal, path.join(root, 'My Folder/[id]'));
   });
 
   for (const name of NAMES) {

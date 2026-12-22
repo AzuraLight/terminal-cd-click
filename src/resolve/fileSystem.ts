@@ -8,9 +8,9 @@ export function checkIsDirectory(targetPath: string): boolean {
   }
 }
 
-export function listNamesWithSpaces(directory: string): string[] {
+export function listNames(directory: string): string[] {
   try {
-    return fs.readdirSync(directory).filter((name) => name.includes(' '));
+    return fs.readdirSync(directory);
   } catch {
     return [];
   }

@@ -1,7 +1,7 @@
 import * as vscode from 'vscode';
-import {findDirectoryCandidatesFromLine} from '../detect/pathDetector';
+import {findDirectoryCandidatesFromLine, isSpecialName} from '../detect/pathDetector';
 import {isShellPromptLine} from '../detect/promptLine';
-import {listNamesWithSpaces} from '../resolve/fileSystem';
+import {listNames} from '../resolve/fileSystem';
 import {resolveToDirectoryPath} from '../resolve/pathResolver';
 import {getTerminalCwd, getWorkspaceRoot} from '../resolve/terminalCwd';
 import {sendCdCommandToTerminal} from '../cd/cdExecutor';
@@ -30,12 +30,17 @@ implements vscode.TerminalLinkProvider<DirectoryLink> {
 
 function buildDirectoryLinks(line: string, terminal: vscode.Terminal): DirectoryLink[] {
   const baseDirectories = findBaseDirectories(terminal);
-  const namesWithSpaces = line.includes(' ') ?
-    baseDirectories.flatMap(listNamesWithSpaces) :
-    [];
+  const listSpecialNames = (directory: string): string[] => {
+    const directories = directory === '' ?
+      baseDirectories :
+      [resolveToDirectoryPath(directory, baseDirectories)];
+    return directories
+      .flatMap((found) => found === null ? [] : listNames(found))
+      .filter(isSpecialName);
+  };
   const links: DirectoryLink[] = [];
 
-  for (const candidate of findDirectoryCandidatesFromLine(line, namesWithSpaces)) {
+  for (const candidate of findDirectoryCandidatesFromLine(line, listSpecialNames)) {
     const dirPath = resolveToDirectoryPath(candidate.text, baseDirectories);
     if (dirPath) {
       links.push({

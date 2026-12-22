@@ -34,7 +34,9 @@ describe('linkProvider', () => {
     root = createTree([
       'src/lib', 'node_modules/@types', 'My Folder', 'My', '한글폴더', '한글 폴더',
       'conf.d', 'my.app', 'next.js', '.git', 'first/only-first', 'second', 'a*b',
-    ], ['Makefile', 'README.md', 'My Folder 2.txt', 'src notes.txt']);
+      'My Folder/src', 'My Folder/Sub Folder/deep', 'app/[id]/page', 'app/[id]/[slug]',
+      'app/my', 'app/my notes', 'app/my notes old', '*', `it's`, 'a$b', '(group)', '한글 폴더/하위 폴더',
+    ], ['app/my notes.txt', 'Makefile', 'README.md', 'My Folder 2.txt', 'src notes.txt']);
     workspace = createTree(['workspace-only', 'Work Space', 'src']);
   });
 
@@ -67,6 +69,20 @@ describe('linkProvider', () => {
     ['my.app', 'my.app'],
     ['next.js', 'next.js'],
     ['.git', '.git'],
+    ['My Folder/src', 'My Folder/src'],
+    ['./My Folder/src', 'My Folder/src'],
+    ['My Folder/Sub Folder', 'My Folder/Sub Folder'],
+    ['My Folder/Sub Folder/deep/', 'My Folder/Sub Folder/deep'],
+    ['한글 폴더/하위 폴더', '한글 폴더/하위 폴더'],
+    ['app/my notes', 'app/my notes'],
+    ['app/my notes old', 'app/my notes old'],
+    ['a*b', 'a*b'],
+    [`it's`, `it's`],
+    ['a$b', 'a$b'],
+    ['(group)', '(group)'],
+    ['app/[id]', 'app/[id]'],
+    ['app/[id]/page', 'app/[id]/page'],
+    ['app/[id]/[slug]', 'app/[id]/[slug]'],
   ];
   for (const [text, directory] of inRoot) {
     it(`링크 하나로 잡는다: ${text}`, () => {
@@ -87,6 +103,30 @@ describe('linkProvider', () => {
     assertLinks('./', [['./', root]]);
   });
 
+  it('공백과 특수 문자가 든 절대 경로와 ../ 경로', () => {
+    for (const directory of ['My Folder', 'My Folder/Sub Folder/deep', 'app/[id]/page', 'a*b']) {
+      const absolute = path.join(root, directory);
+      assertLinks(absolute, [[absolute, absolute]]);
+      assertLinks(`cd ${absolute} done`, [[absolute, absolute]]);
+      const parent = `../${path.basename(root)}/${directory}`;
+      assertLinks(parent, [[parent, absolute]]);
+    }
+  });
+
+  it('하위 경로에서도 공백이 든 파일의 일부를 폴더로 잡지 않는다', () => {
+    assertLinks('app/my notes.txt', []);
+    assertLinks('My Folder/missing', []);
+  });
+
+  it('특수 문자 이름과 다른 이름이 한 줄에 섞여도 각각 잡는다', () => {
+    assertLinks('app/[id]  a*b  My Folder/src  src', [
+      ['app/[id]', path.join(root, 'app/[id]')],
+      ['a*b', path.join(root, 'a*b')],
+      ['My Folder/src', path.join(root, 'My Folder/src')],
+      ['src', path.join(root, 'src')],
+    ]);
+  });
+
   it('~/ 경로는 홈 폴더에서 찾는다', () => {
     const originalHome = process.env.HOME;
     const originalProfile = process.env.USERPROFILE;
@@ -97,6 +137,8 @@ describe('linkProvider', () => {
       assert.deepStrictEqual(links.map((l) => [l.startIndex, l.length, l.dirPath]), [
         [0, 9, path.join(root, 'src/lib')],
       ]);
+      const [spaced] = linksOf(fakeTerminal(workspace).terminal, '~/My Folder/src');
+      assert.strictEqual(spaced?.dirPath, path.join(root, 'My Folder/src'));
     } finally {
       restoreEnv('HOME', originalHome);
       restoreEnv('USERPROFILE', originalProfile);
@@ -122,6 +164,18 @@ describe('linkProvider', () => {
     assertLinks('새한글 폴더', []);
     assertLinks('src:', []);
     assertLinks('(src)', []);
+    assertLinks(':src', []);
+    assertLinks(':한글 폴더', []);
+    assertLinks('app/my notesX', [['app/my', path.join(root, 'app/my')]]);
+  });
+
+  it('없는 경로의 뒷부분만 잘라 절대 경로로 잡지 않는다', () => {
+    assertLinks(`없는폴더${root}`, []);
+    assertLinks(`missing@${root}`, []);
+  });
+
+  it('특수 문자 한 글자는 폴더가 있어도 잡지 않는다', () => {
+    assertLinks('a * b', []);
   });
 
   it('기준 폴더가 없어도 절대 경로는 잡는다', () => {

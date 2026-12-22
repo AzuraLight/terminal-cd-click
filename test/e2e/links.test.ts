@@ -13,6 +13,7 @@ describe('링크 감지', () => {
   before(async () => {
     root = createTree([
       'src/lib', 'node_modules/@types', 'My Folder', '한글폴더', 'conf.d', 'my.app', 'next.js',
+      'My Folder/src', 'app/[id]/page', 'a*b',
     ]);
     fs.writeFileSync(path.join(root, 'Makefile'), '');
     terminal = await openTerminal(root);
@@ -73,6 +74,13 @@ describe('링크 감지', () => {
 
   for (const name of ['conf.d', 'my.app', 'next.js']) {
     it(`확장자처럼 보이는 폴더 ${name}`, () => assertLinks(name, [[name, path.join(root, name)]]));
+  }
+
+  for (const name of ['My Folder/src', 'app/[id]/page', 'a*b']) {
+    it(`공백이나 특수 문자가 든 경로 ${name}`, async () => {
+      await assertLinks(name, [[name, path.join(root, name)]]);
+      await assertLinks(path.join(root, name), [[path.join(root, name), path.join(root, name)]]);
+    });
   }
 
   it('%로 끝나는 출력 줄', () => assertLinks('src 100%', [['src', path.join(root, 'src')]]));
