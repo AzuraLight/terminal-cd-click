@@ -19,9 +19,11 @@ export function currentCwd(terminal: vscode.Terminal): string | undefined {
 }
 
 export async function waitForCwd(terminal: vscode.Terminal, expected: string): Promise<void> {
+  // VS Code의 Uri는 Windows 드라이브 문자를 소문자로 바꾸므로 같은 방식으로 맞춘다.
+  const expectedPath = vscode.Uri.file(expected).fsPath;
   await waitUntil(
-    () => `cwd가 ${expected}여야 하는데 ${currentCwd(terminal)}`,
-    () => currentCwd(terminal) === expected,
+    () => `cwd가 ${expectedPath}여야 하는데 ${currentCwd(terminal)} (셸 ${terminal.state.shell})`,
+    () => currentCwd(terminal) === expectedPath,
   );
 }
 

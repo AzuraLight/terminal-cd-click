@@ -3,7 +3,7 @@ import {execFileSync} from 'child_process';
 import * as fs from 'fs';
 import * as path from 'path';
 import {escapeForPosixShell, escapeForWindowsShell} from '../../src/cd/shellQuote';
-import {createTree, removeTree} from '../helpers/tree';
+import {canCreate, createTree, removeTree} from '../helpers/tree';
 
 describe('shellQuote', () => {
   it('POSIX: 특수 문자가 없으면 그대로 둔다', () => {
@@ -30,7 +30,7 @@ describe('shellQuote 실제 셸', () => {
   const names = [
     'plain', 'My Folder', '한글폴더', `it's`, 'a$b', 'a;b', '[id]', 'a*b', 'a?b', '{x,y}',
     '<in>', '~tilde', '#hash', 'a!b', 'a"b', 'a`b', 'a\\b', '(group)', 'a&b', 'a|b', '^a',
-  ];
+  ].filter(canCreate);
   let root: string;
 
   before(() => {

@@ -5,9 +5,9 @@ import * as vscode from 'vscode';
 import {
   activateTerminal, clickDirectory, clickLink, linksOf, openTerminal, waitForCwd, waitUntil,
 } from '../helpers/terminal';
-import {createTree, removeTree} from '../helpers/tree';
+import {canCreate, createTree, removeTree} from '../helpers/tree';
 
-const NAMES = ['plain', 'My Folder', '한글폴더', `it's`, 'a$b', 'a;b', '[id]', 'a*b'];
+const NAMES = ['plain', 'My Folder', '한글폴더', `it's`, 'a$b', 'a;b', '[id]', 'a*b'].filter(canCreate);
 
 describe('cd 실행', () => {
   let root: string;
@@ -87,14 +87,16 @@ describe('cd 실행', () => {
         vscode.window.onDidStartTerminalShellExecution(() => events.push('start')),
         vscode.window.onDidEndTerminalShellExecution(() => events.push('end')),
       ];
-      terminal.sendText(`cat > ${captured}`);
-      await waitUntil(() => 'cat 시작', () => events.includes('start') && fs.existsSync(captured));
+      const onWindows = process.platform === 'win32';
+      terminal.sendText(onWindows ?
+        `Read-Host | Set-Content '${captured}'` :
+        `head -n 1 > ${captured}`);
+      await waitUntil(() => '명령 시작', () => events.includes('start'));
       await clickDirectory(terminal, path.join(root, 'plain'));
       terminal.sendText('typed');
-      terminal.sendText('\u0004', false);
-      await waitUntil(() => 'cat 종료', () => events.includes('end'));
+      await waitUntil(() => '명령 종료', () => events.includes('end'));
       listeners.forEach((listener) => listener.dispose());
-      assert.strictEqual(fs.readFileSync(captured, 'utf8'), 'typed\n');
+      assert.strictEqual(fs.readFileSync(captured, 'utf8').trimEnd(), 'typed');
       assert.strictEqual(messages.length, 1);
       await clickDirectory(terminal, path.join(root, 'plain'));
       await waitForCwd(terminal, path.join(root, 'plain'));

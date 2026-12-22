@@ -4,7 +4,7 @@ import * as os from 'os';
 import * as path from 'path';
 import type * as vscode from 'vscode';
 import {createDirectoryLinkProvider, DirectoryLink} from '../../src/link/linkProvider';
-import {createTree, removeTree} from '../helpers/tree';
+import {canCreate, createTree, removeTree} from '../helpers/tree';
 
 interface FakeTerminal {
   terminal: vscode.Terminal;
@@ -90,7 +90,17 @@ describe('linkProvider', () => {
     ['app/[id]/page', 'app/[id]/page'],
     ['app/[id]/[slug]', 'app/[id]/[slug]'],
   ];
-  for (const [text, directory] of inRoot) {
+  if (process.platform === 'win32') {
+    inRoot.push(
+      ['src\\lib', 'src\\lib'],
+      ['.\\src\\lib', 'src\\lib'],
+      ['src\\', 'src'],
+      ['My Folder\\src', 'My Folder\\src'],
+      ['app\\[id]\\page', 'app\\[id]\\page'],
+      ['한글 폴더\\하위 폴더', '한글 폴더\\하위 폴더'],
+    );
+  }
+  for (const [text, directory] of inRoot.filter(([, name]) => canCreate(name.replace(/\\/g, '/')))) {
     it(`링크 하나로 잡는다: ${text}`, () => {
       assertLinks(text, [[text, path.join(root, directory)]]);
     });
@@ -110,7 +120,7 @@ describe('linkProvider', () => {
   });
 
   it('공백과 특수 문자가 든 절대 경로와 ../ 경로', () => {
-    for (const directory of ['My Folder', 'My Folder/Sub Folder/deep', 'app/[id]/page', 'a*b']) {
+    for (const directory of ['My Folder', 'My Folder/Sub Folder/deep', 'app/[id]/page', 'a*b'].filter(canCreate)) {
       const absolute = path.join(root, directory);
       assertLinks(absolute, [[absolute, absolute]]);
       assertLinks(`cd ${absolute} done`, [[absolute, absolute]]);
@@ -125,9 +135,9 @@ describe('linkProvider', () => {
   });
 
   it('특수 문자 이름과 다른 이름이 한 줄에 섞여도 각각 잡는다', () => {
-    assertLinks('app/[id]  a*b  My Folder/src  src', [
+    assertLinks('app/[id]  a$b  My Folder/src  src', [
       ['app/[id]', path.join(root, 'app/[id]')],
-      ['a*b', path.join(root, 'a*b')],
+      ['a$b', path.join(root, 'a$b')],
       ['My Folder/src', path.join(root, 'My Folder/src')],
       ['src', path.join(root, 'src')],
     ]);
