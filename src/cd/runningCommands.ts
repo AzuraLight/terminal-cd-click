@@ -2,7 +2,10 @@ import * as vscode from 'vscode';
 
 const runningExecutions = new WeakMap<vscode.Terminal, vscode.TerminalShellExecution>();
 
-// 이 이벤트는 VS Code 1.93에서 생겼다. 더 낮은 버전에서는 실행 여부를 알 수 없다.
+/**
+ * Events added in VS Code 1.93. In older versions there is no way to tell whether a command is
+ * running.
+ */
 type ExecutionEvents = Partial<Pick<
   typeof vscode.window,
   'onDidStartTerminalShellExecution' | 'onDidEndTerminalShellExecution'

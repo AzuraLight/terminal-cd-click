@@ -1,6 +1,9 @@
 import Module = require('module');
 
-// 단위 테스트에는 VS Code가 없으므로 확장이 쓰는 API만 대신한다.
+/**
+ * Controls the stand-in for the vscode module. Unit tests run without VS Code, so it covers only
+ * the API that the extension uses.
+ */
 export const vscodeStub = {
   workspaceFolder: undefined as string | undefined,
   showNotification: false,
@@ -48,7 +51,7 @@ const api = {
   },
   window: {
     registerTerminalLinkProvider: () => ({dispose: () => undefined}),
-    // 활성 터미널을 쓰면 안 되므로, 쓰는 순간 실패하게 한다.
+    /** Fails on access, because the extension must not depend on the active terminal. */
     get activeTerminal() {
       throw new Error('activeTerminal을 사용함');
     },

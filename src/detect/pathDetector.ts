@@ -4,7 +4,10 @@ export interface PathCandidate {
   readonly length: number;
 }
 
-// 폴더 경로(기준 폴더는 '')를 받아 그 안의 이름 중 isSpecialName인 것을 돌려준다.
+/**
+ * Lists the names inside a directory for which {@link isSpecialName} is true. The directory is
+ * given as written in the line, and is '' for the base directories.
+ */
 export type ListSpecialNames = (directory: string) => readonly string[];
 
 const PLAIN = '\\p{L}\\p{M}\\p{N}_.\\-~@';
@@ -15,6 +18,13 @@ interface PathSyntax {
   readonly plainLine: RegExp;
   readonly plainPath: RegExp;
   readonly plainRest: RegExp;
+  /**
+   * Tells whether a match must not be read as a path.
+   *
+   * On Windows this skips \\server and the //host of a URL, because merely checking them opens
+   * a network connection. It also skips the rest of a path cut at its drive letter (:\Users),
+   * which would wrongly resolve against the current drive.
+   */
   readonly isExcluded: (line: string, start: number, text: string) => boolean;
 }
 
@@ -31,13 +41,17 @@ const WINDOWS: PathSyntax = {
   plainLine: new RegExp(`^[${PLAIN}/\\\\]*$`, 'u'),
   plainPath: new RegExp(`(?<![${PLAIN}])[A-Za-z]:[\\\\/][${PLAIN}/\\\\]*|[${PLAIN}/\\\\]+`, 'gu'),
   plainRest: new RegExp(`[${PLAIN}/\\\\]*`, 'uy'),
-  // \\server와 URL의 //host는 확인하는 것만으로 네트워크에 접속하므로 읽지 않는다.
-  // 드라이브 문자에서 끊긴 뒷부분(:\Users)은 현재 드라이브의 경로로 잘못 읽힌다.
   isExcluded: (line, start, text) =>
     /^[\\/]{2}/.test(text) || (/^[\\/]/.test(text) && line[start - 1] === ':'),
 };
 
-// 공백이나 [ ] * 같은 글자가 든 이름은 어디서 끝나는지 글자만으로 알 수 없다.
+/**
+ * Tells whether a name has characters, such as a space or [ ] *, that make it impossible to see
+ * from the text alone where the name ends.
+ *
+ * @param name - The name of a directory entry.
+ * @returns True when the name has to be matched against the real entries.
+ */
 export function isSpecialName(name: string): boolean {
   return !PLAIN_NAME.test(name);
 }
@@ -60,7 +74,14 @@ export function findDirectoryCandidatesFromLine(
   }));
 }
 
-// C:\에서 \를 떼면 드라이브 루트가 아니라 그 드라이브의 현재 폴더가 된다.
+/**
+ * Removes a trailing separator, except from a drive root: C: without its separator means the
+ * current directory of that drive, not its root.
+ *
+ * @param text - The path as written in the line.
+ * @param syntax - The path syntax of the platform.
+ * @returns The path without its trailing separator.
+ */
 function dropTrailingSeparator(text: string, {isSeparator}: PathSyntax): string {
   const last = text.length - 1;
   const canDrop = last > 0 && isSeparator(text[last]) && text[last - 1] !== ':';
@@ -115,7 +136,17 @@ function isPlainPath(line: string, start: number, end: number, syntax: PathSynta
     isWordStart(line, start) && isWordEnd(line, end);
 }
 
-// 마지막 구분자 뒤가 그 폴더에 실제로 있는 특수한 이름이면 그 이름의 끝까지 경로를 늘린다.
+/**
+ * Extends a path while the part after its last separator starts a special name that really
+ * exists in that directory.
+ *
+ * @param line - The terminal line.
+ * @param start - Where the path starts.
+ * @param end - Where the path ends so far.
+ * @param list - Lists the special names in a directory.
+ * @param syntax - The path syntax of the platform.
+ * @returns Where the extended path ends.
+ */
 function extendPath(
   line: string, start: number, end: number, list: ListSpecialNames, syntax: PathSyntax,
 ): number {

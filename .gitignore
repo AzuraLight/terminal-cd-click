@@ -3,3 +3,4 @@ node_modules/
 *.vsix
 out-test/
 .vscode-test/
+out-demo/

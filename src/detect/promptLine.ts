@@ -1,4 +1,11 @@
-// endsWithName: 줄 끝이 실제 이름이면 C#의 #처럼 끝 기호도 이름의 일부다.
+/**
+ * Tells whether a terminal line is a shell prompt rather than command output.
+ *
+ * @param line - The terminal line.
+ * @param endsWithName - Whether the line ends with the name of a real entry. The last symbol
+ *     is then part of that name, like the # of C#.
+ * @returns True when the line is a prompt.
+ */
 export function isShellPromptLine(line: string, endsWithName = false): boolean {
   return hasUserHostPrompt(line) || (!endsWithName && endsWithPromptSymbol(line));
 }
@@ -7,7 +14,13 @@ function hasUserHostPrompt(line: string): boolean {
   return /[$%#>]\s/.test(line) && /\w+@\w+/.test(line);
 }
 
+/**
+ * Tells whether a line ends with a prompt symbol. A % right after a digit is a percentage,
+ * as in "100%", not a prompt.
+ *
+ * @param line - The terminal line.
+ * @returns True when the last symbol is a prompt symbol.
+ */
 function endsWithPromptSymbol(line: string): boolean {
-  // "100%"처럼 숫자에 붙은 %는 프롬프트가 아니라 진행률이다.
   return /(?:[$#>]|(?<!\d)%)\s*$/.test(line);
 }

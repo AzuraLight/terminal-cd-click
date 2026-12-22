@@ -1,8 +1,14 @@
 import * as path from 'path';
 import * as vscode from 'vscode';
 
-// state.shell은 오래된 VS Code에는 없고, 새 터미널에서는 잠시 비어 있다.
-// 그동안은 터미널을 만들 때 지정한 셸이나 기본 셸의 실행 파일 이름으로 판별한다.
+/**
+ * Detects which shell a terminal runs. state.shell does not exist in older versions of VS Code
+ * and is empty for a moment in a new terminal. Until it is known, the shell is taken from the
+ * executable the terminal was created with, or from the default shell.
+ *
+ * @param terminal - The terminal to inspect.
+ * @returns A value of vscode.TerminalState.shell, or undefined when unknown.
+ */
 export function detectShell(terminal: vscode.Terminal): string | undefined {
   const state: Partial<vscode.TerminalState> = terminal.state;
   if (state.shell) {

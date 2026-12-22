@@ -1,4 +1,12 @@
-// shell은 vscode.TerminalState.shell의 값이며, 알 수 없으면 undefined다.
+/**
+ * Builds the cd command in the syntax of a shell. For cmd it includes /d, without which cd does
+ * not move to another drive.
+ *
+ * @param dirPath - The absolute path to move to.
+ * @param shell - A value of vscode.TerminalState.shell, or undefined when unknown.
+ * @param onWindows - Whether the shell runs on Windows.
+ * @returns The command to send to the terminal.
+ */
 export function buildCdCommand(
   dirPath: string,
   shell: string | undefined,
@@ -8,7 +16,6 @@ export function buildCdCommand(
     return buildForPowerShell(dirPath);
   }
   if (shell === 'cmd') {
-    // /d가 없으면 다른 드라이브로 이동하지 않는다.
     return `cd /d ${quoteForWindows(dirPath)}`;
   }
   if (shell === undefined && onWindows) {
@@ -17,11 +24,17 @@ export function buildCdCommand(
   return `cd ${quoteForPosix(dirPath)}`;
 }
 
+/**
+ * Builds the cd command for PowerShell. Curly single quotes are doubled as well, because
+ * PowerShell reads them as quotes.
+ *
+ * @param dirPath - The absolute path to move to.
+ * @returns The command to send to the terminal.
+ */
 function buildForPowerShell(dirPath: string): string {
   if (/^[\w.:\\/-]+$/.test(dirPath)) {
     return `cd ${dirPath}`;
   }
-  // PowerShell은 굽은 작은따옴표도 따옴표로 읽으므로 함께 두 번 쓴다.
   return `cd -LiteralPath '${dirPath.replace(/['‘’‚‛]/g, '$&$&')}'`;
 }
 

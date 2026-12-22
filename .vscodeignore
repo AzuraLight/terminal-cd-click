@@ -16,3 +16,7 @@ out-test/**
 tsconfig.test.json
 .github/**
 .gitattributes
+tools/**
+out-demo/**
+docs/**
+PUBLISHING.md

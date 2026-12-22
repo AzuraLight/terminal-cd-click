@@ -7,7 +7,13 @@ import {createTree} from './tree';
 const provider = createDirectoryLinkProvider();
 trackRunningCommands();
 
-// VS Code의 Uri는 Windows 드라이브 문자를 소문자로 바꾸므로 기대값도 같은 방식으로 맞춘다.
+/**
+ * Creates a directory tree and returns its root the way VS Code writes it. A VS Code Uri lowers
+ * the drive letter on Windows, so expected paths have to do the same.
+ *
+ * @param directories - The directories to create, relative to the root.
+ * @returns The root of the tree.
+ */
 export function createWorkspaceTree(directories: string[]): string {
   return vscode.Uri.file(createTree(directories)).fsPath;
 }
@@ -31,8 +37,14 @@ export async function waitForCwd(terminal: vscode.Terminal, expected: string): P
   );
 }
 
+/**
+ * Opens a terminal and waits until it reports its working directory. On macOS it always runs
+ * zsh, the default shell: with bash 3.2, VS Code receives a non-ASCII directory garbled.
+ *
+ * @param cwd - The directory to open the terminal in.
+ * @returns The opened terminal.
+ */
 export async function openTerminal(cwd: string): Promise<vscode.Terminal> {
-  // macOS의 bash 3.2에서는 VS Code가 한글 cwd를 깨진 글자로 받으므로 기본 셸인 zsh로 고정한다.
   const shellPath = process.platform === 'darwin' ? '/bin/zsh' : undefined;
   const terminal = vscode.window.createTerminal({cwd, shellPath});
   await activateTerminal(terminal);

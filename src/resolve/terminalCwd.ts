@@ -1,7 +1,13 @@
 import * as vscode from 'vscode';
 
+/**
+ * Returns the working directory that shell integration reports. The shellIntegration property
+ * does not exist in VS Code 1.80, the oldest version engines.vscode allows.
+ *
+ * @param terminal - The terminal to read.
+ * @returns The working directory, or null when it is unknown.
+ */
 export function getTerminalCwd(terminal: vscode.Terminal): string | null {
-  // shellIntegration은 engines.vscode의 최소 버전(1.80)에 없을 수 있다.
   const shellIntegration = terminal.shellIntegration as
     vscode.TerminalShellIntegration | undefined;
   return shellIntegration?.cwd?.fsPath ?? null;

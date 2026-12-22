@@ -1,7 +1,6 @@
 # Publishing checklist — Terminal CD Click
 
-The package builds cleanly (`npm run package` → `terminal-cd-click-0.1.0.vsix`).
-What's left requires accounts/credentials that only a human can set up.
+Releases are published by GitHub Actions (`.github/workflows/release.yml`) when a version tag is pushed.
 
 ## Identity (decided)
 
@@ -13,33 +12,23 @@ What's left requires accounts/credentials that only a human can set up.
 
 ## Prerequisites (do once)
 
-1. **Azure DevOps account + Publisher**
-   - Create a publisher at https://marketplace.visualstudio.com/manage
-   - The publisher id must match `"publisher": "AzuraLight"` in package.json.
-2. **Personal Access Token (PAT)**
-   - Azure DevOps → User settings → Personal Access Tokens
-   - Scope: **Marketplace → Manage**, all organizations.
-3. **GitHub repo** at <https://github.com/AzuraLight/terminal-cd-click>
-   (referenced by repository/bugs/homepage). Create it before publishing.
+1. **Trusted Publishing policy** — on https://marketplace.visualstudio.com/manage, publisher
+   `AzuraLight` → Trusted Publishing: repository `AzuraLight/terminal-cd-click`, workflow `release.yml`.
+2. **Open VSX (optional)** — repository secret `OVSX_PAT`. Without it that step is skipped.
 
 ## Publish
 
 ```bash
-npm run compile          # type-check + emit out/
-npx vsce login codnut    # paste the PAT once
-npx vsce publish         # or: npx vsce publish patch|minor|major
+git tag v0.2.0 && git push origin v0.2.0
 ```
 
-To publish the prebuilt artifact instead:
-
-```bash
-npx vsce publish --packagePath terminal-cd-click-0.1.0.vsix
-```
+The workflow runs the tests on Linux, macOS and Windows, checks that the tag matches `version` in
+package.json, creates the GitHub release with the VSIX, then publishes the same VSIX.
 
 ## Before each release
 
-- Bump `version` in package.json (or let `vsce publish <segment>` do it)
-- Add a dated entry to CHANGELOG.md
+- Bump `version` in package.json and package-lock.json
+- Add a `## <version>` section to CHANGELOG.md; it becomes the release notes
 - Smoke-test in the Extension Development Host (F5): run `ls`, hover a
   directory, Ctrl/Cmd-click → terminal runs `cd <dir>`
 

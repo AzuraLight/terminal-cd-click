@@ -2,7 +2,7 @@
 
 Click a directory in the terminal to `cd` into it — **free, MIT, no account, no telemetry**.
 
-Terminal CD Click turns directory names in your terminal output into one-click `cd` links. Run `ls`, hover a folder, Ctrl/Cmd-click — the active terminal moves there. Relative and bare names resolve against the terminal's real working directory.
+Terminal CD Click turns directory names in your terminal output into one-click `cd` links. Run `ls`, hover a folder, Ctrl/Cmd-click — that terminal moves there. Relative and bare names resolve against the terminal's real working directory.
 
 ![Click a directory to cd into it](media/icon.png)
 
@@ -15,10 +15,11 @@ Terminal CD Click turns directory names in your terminal output into one-click `
 
 ## Features
 
-- **Path detection** — absolute paths, relative paths (`./`, `../`), and bare directory names in any command's output.
-- **Click-to-cd** — Ctrl/Cmd-click sends `cd <resolved path>` to the active terminal.
+- **Path detection** — absolute paths, relative paths (`./`, `../`), `~/` and bare directory names in any command's output, including names with spaces or special characters (`design assets`, `[id]`, `C#`).
+- **Click-to-cd** — Ctrl/Cmd-click sends `cd <resolved path>` to the terminal you clicked in.
 - **Smart resolution** — relative/bare names resolve against the terminal's shell-integration cwd, falling back to the workspace root.
-- **Cross-platform quoting** — POSIX `'...'` and Windows `"..."` escaping, so paths with spaces just work.
+- **Quoting per shell** — the command is written for the terminal's shell: bash, zsh and Git Bash, PowerShell, or cmd (`cd /d`, so it also changes drive).
+- **Never types into a running command** — while a command runs, a click shows a message instead of sending `cd` (VS Code 1.93+ with shell integration).
 - **Prompt-aware** — shell prompt lines are skipped, so it links output, not your prompt.
 - **Optional notification** — turn on a toast when a `cd` runs.
 
@@ -63,6 +64,11 @@ To stay a single-purpose tool, this extension deliberately does **not**:
 
 - VS Code 1.80+
 - Shell integration enabled for best cwd detection (relative/bare names)
+
+## Limitations
+
+- cmd has no shell integration, so relative and bare names resolve against the workspace root, and a running command is not noticed.
+- Git Bash paths such as `/c/Users/...` and network paths (`\\server\share`) are not linked.
 
 ## Contributing
 
